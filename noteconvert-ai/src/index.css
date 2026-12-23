@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+
+  button, a, [role="button"] {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+
+/* Soft light-blue atmospheric canvas gradient */
+.bg-note-canvas {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(191, 219, 254, 0.45), transparent 70%),
+    linear-gradient(180deg, #f8fbff 0%, #ffffff 48%, #f4f8fe 100%);
+}
+
+/* Subtle dot-grid surface for the conversion dropzone */
+.bg-dot-paper {
+  background-color: #f8fbff;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.28) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Rich text editor prose formatting */
+.note-editor-surface {
+  outline: none;
+  line-height: 1.72;
+  color: #0f172a;
+}
+
+.note-editor-surface:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.note-editor-surface h1 {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0.9rem 0 0.45rem;
+  line-height: 1.25;
+}
+
+.note-editor-surface h2 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #1e293b;
+  margin: 0.85rem 0 0.35rem;
+  line-height: 1.3;
+}
+
+.note-editor-surface h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #334155;
+  margin: 0.7rem 0 0.25rem;
+}
+
+.note-editor-surface p {
+  margin: 0 0 0.65rem;
+}
+
+.note-editor-surface ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+  margin: 0.4rem 0 0.75rem;
+}
+
+.note-editor-surface ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+  margin: 0.4rem 0 0.75rem;
+}
+
+.note-editor-surface li {
+  margin-bottom: 0.25rem;
+}
+
+.note-editor-surface b,
+.note-editor-surface strong {
+  font-weight: 700;
+}
+
+.note-editor-surface i,
+.note-editor-surface em {
+  font-style: italic;
+}
+
+.note-editor-surface u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Smooth scan-line animation while OCR runs */
+@keyframes scanSweep {
+  0% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(280px);
+    opacity: 0;
+  }
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scan-sweep {
+    animation: none;
+    display: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

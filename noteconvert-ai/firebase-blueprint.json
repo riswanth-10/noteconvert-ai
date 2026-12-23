@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "Note": {
+      "title": "Note",
+      "description": "A digitized handwritten note owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the note owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Human-readable title of the note."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["General", "Lecture Notes", "Study Guide", "Mathematics", "Science", "Humanities", "Meeting Notes", "Personal"],
+          "description": "Category used to organize saved notes."
+        },
+        "contentHtml": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Sanitized HTML representation of the editable note."
+        },
+        "contentText": {
+          "type": "string",
+          "maxLength": 150000,
+          "description": "Plain-text representation used for search and word counts."
+        },
+        "sourceFileName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Original filename of the uploaded image or PDF."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 12000,
+          "description": "Optional AI-generated short summary of the note."
+        },
+        "keyPoints": {
+          "type": "array",
+          "description": "Optional AI-generated bullet list of important points."
+        },
+        "qaItems": {
+          "type": "array",
+          "description": "Optional AI-generated study questions and answers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the note was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the note was last updated."
+        }
+      },
+      "required": ["ownerId", "title", "category", "contentHtml", "contentText", "sourceFileName", "summary", "keyPoints", "qaItems", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "A user inquiry submitted from the Contact page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sender name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Sender email address."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Message subject."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000,
+          "description": "Message body."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was created."
+        }
+      },
+      "required": ["name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Private collection of converted notes belonging to a specific authenticated user."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Write-only collection storing contact inquiries submitted through the website."
+    }
+  }
+}

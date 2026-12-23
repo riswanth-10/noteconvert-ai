@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'General',
+        'Lecture Notes',
+        'Study Guide',
+        'Mathematics',
+        'Science',
+        'Humanities',
+        'Meeting Notes',
+        'Personal'
+      ];
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidQaArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (
+        arr.size() == 0 || (
+          arr[0] is map &&
+          arr[0].keys().hasAll(['question', 'answer']) &&
+          arr[0].keys().hasOnly(['question', 'answer']) &&
+          arr[0].question is string && arr[0].question.size() <= 500 &&
+          arr[0].answer is string && arr[0].answer.size() <= 2000
+        )
+      );
+    }
+
+    function isValidNote(data, ownerUid) {
+      return data.ownerId is string
+        && data.ownerId == ownerUid
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category is string
+        && isValidCategory(data.category)
+        && data.contentHtml is string
+        && data.contentHtml.size() <= 250000
+        && data.contentText is string
+        && data.contentText.size() <= 150000
+        && data.sourceFileName is string
+        && data.sourceFileName.size() <= 200
+        && data.summary is string
+        && data.summary.size() <= 12000
+        && isValidStringArray(data.keyPoints, 40)
+        && isValidQaArray(data.qaItems, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 180
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 4000
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(noteId);
+
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(noteId)
+        && incoming().keys().hasAll([
+          'ownerId', 'title', 'category', 'contentHtml', 'contentText',
+          'sourceFileName', 'summary', 'keyPoints', 'qaItems', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'title', 'category', 'contentHtml', 'contentText',
+          'sourceFileName', 'summary', 'keyPoints', 'qaItems', 'createdAt', 'updatedAt'
+        ])
+        && isValidNote(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(noteId)
+        && isValidNote(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Rename note
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']) ||
+          // Action: Categorize note
+          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'updatedAt']) ||
+          // Action: Edit content and study materials
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'contentHtml', 'contentText',
+            'sourceFileName', 'summary', 'keyPoints', 'qaItems', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidId(noteId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow read, update, delete: if false;
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming());
+    }
+  }
+}

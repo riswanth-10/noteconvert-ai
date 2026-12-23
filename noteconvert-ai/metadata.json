@@ -1,0 +1,6 @@
+{
+  "name": "NoteConvert AI",
+  "description": "Transform handwritten notes from images and PDFs into clean, editable, searchable, and downloadable digital notes using AI-powered OCR.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
